@@ -58,6 +58,7 @@ public final class CastingDetector {
     
     // 当前挥竿周期内的统计
     private var currentSwingPeakG: Double = 0.0
+    private var swingStartTime: Date?
 
     // 外部回调
     public var onCastDetected: ((CastDetectionResult) -> Void)?
@@ -146,7 +147,7 @@ public final class CastingDetector {
 
         case .followThrough:
             // 确认一次有效抛投！
-            let castDurationMs = Int(timeInState * 1000)
+            let castDurationMs = Int(timestamp.timeIntervalSince(swingStartTime ?? timestamp) * 1000)
             let result = CastDetectionResult(
                 timestamp: timestamp,
                 peakGForce: currentSwingPeakG,
@@ -164,8 +165,10 @@ public final class CastingDetector {
     private func transit(to newState: CastingState, at time: Date) {
         self.currentState = newState
         self.stateEnterTime = time
+        if newState == .forwardSwing { swingStartTime = time }
         if newState == .idle {
             currentSwingPeakG = 0.0
+            swingStartTime = nil
         }
     }
     
@@ -173,6 +176,7 @@ public final class CastingDetector {
     public func reset() {
         currentState = .idle
         currentSwingPeakG = 0.0
+        swingStartTime = nil
         lastValidCastTime = Date.distantPast
     }
 }

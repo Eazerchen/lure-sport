@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <g transform="translate(11 9) scale(.91)" fill="#D7F672">
+    <path d="M45 126 L32 92 Q56 94 83 111 C109 90 142 82 171 88 C194 92 213 105 226 121 C210 140 190 151 164 154 C135 157 107 150 83 134 Q57 152 32 155 Z M192 111 a7 7 0 1 0 0 14 a7 7 0 1 0 0 -14 Z" fill-rule="evenodd"/>
+    <path d="M151 148 V177 C151 196 140 205 125 205 C108 205 97 194 97 177 V168 L109 177" fill="none" stroke="#D7F672" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M56 78 C98 41 163 35 209 64" fill="none" stroke="#D7F672" stroke-width="8" stroke-linecap="round"/>
+    <circle cx="221" cy="74" r="4.5"/>
+  </g>
+</svg>

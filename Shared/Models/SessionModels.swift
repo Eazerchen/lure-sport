@@ -5,7 +5,7 @@ import SwiftData
 
 /// 作钓事件类型
 public enum FishingEventType: String, Codable, CaseIterable {
-    case bite = "就饵咬口 (Bite)"
+    case bite = "就饵咬口 (Bite)" // 保留旧数据库和待同步记录的解码兼容性。
     case catchFish = "成功中鱼 (Catch)"
     case unhooked = "跑鱼 / 脱钩"
     case lureChanged = "更换拟饵"
@@ -28,14 +28,14 @@ public struct RoutePoint: Codable, Hashable {
 
 // MARK: - SwiftData 实体
 
-/// 作钓过程中的单次打点事件 (如: 咬口、中鱼)
+/// 作钓过程中的单次打点事件。
 @Model
 public final class FishingEvent {
     public var id: UUID
     public var eventType: FishingEventType
     public var timestamp: Date
-    public var latitude: Double
-    public var longitude: Double
+    public var latitude: Double?
+    public var longitude: Double?
     
     // 环境基线 (在手表端或手机端打点时捕获)
     public var pressureHpa: Double?        // 瞬时微气压 (百帕)
@@ -56,8 +56,8 @@ public final class FishingEvent {
         id: UUID = UUID(),
         eventType: FishingEventType,
         timestamp: Date = Date(),
-        latitude: Double,
-        longitude: Double,
+        latitude: Double? = nil,
+        longitude: Double? = nil,
         pressureHpa: Double? = nil,
         temperatureC: Double? = nil,
         fishSpecies: String? = nil,
@@ -90,6 +90,21 @@ public final class FishingSession {
     public var title: String               // 会话标题 (如: "千岛湖早口路亚")
     public var startTime: Date
     public var endTime: Date?
+    public var lastUpdatedAt: Date = Date()
+    public var isSimulation: Bool = false
+    public var hasHeartRateData: Bool = false
+    public var hasEnergyData: Bool = false
+    public var syncState: String = "local"
+    public var syncFailureMessage: String?
+    public var sceneID: UUID?
+    public var sceneSnapshotData: Data?
+    public var sceneOverrideData: Data?
+    public var sessionNote: String = ""
+    public var correctedCastsCount: Int?
+    public var correctedFishCount: Int?
+    public var activeDurationSeconds: Double?
+    public var activeSegmentStartedAt: Date?
+    public var isPaused: Bool = false
     
     // 运动与穿戴健康数据 (HealthKit / CoreMotion 聚合)
     public var totalCastsCount: Int        // 累计抛投挥竿数
@@ -142,18 +157,49 @@ public final class FishingSession {
 
     /// 会话持续时长 (秒)
     public var durationSeconds: TimeInterval {
-        let end = endTime ?? Date()
-        return max(0, end.timeIntervalSince(startTime))
+        activeDuration(at: Date())
+    }
+
+    func activeDuration(at date: Date) -> TimeInterval {
+        guard let accumulated = activeDurationSeconds else {
+            return max(0, (endTime ?? date).timeIntervalSince(startTime))
+        }
+        guard endTime == nil, !isPaused, let segment = activeSegmentStartedAt else { return accumulated }
+        return accumulated + max(0, date.timeIntervalSince(segment))
+    }
+
+    var originalScene: FishingSceneSnapshot? {
+        guard let sceneSnapshotData else { return nil }
+        return try? JSONDecoder().decode(FishingSceneSnapshot.self, from: sceneSnapshotData)
+    }
+
+    var effectiveScene: FishingSceneSnapshot {
+        if let sceneOverrideData,
+           let scene = try? JSONDecoder().decode(FishingSceneSnapshot.self, from: sceneOverrideData) {
+            return scene
+        }
+        return originalScene ?? FishingSceneSnapshot(id: nil, name: title, targetFish: [], remark: "")
+    }
+
+    var effectiveCastsCount: Int { correctedCastsCount ?? totalCastsCount }
+    var effectiveFishCount: Int { correctedFishCount ?? totalCatches }
+    var fishPerHundredCasts: Double? {
+        guard effectiveCastsCount > 0 else { return nil }
+        return Double(effectiveFishCount) / Double(effectiveCastsCount) * 100
+    }
+
+    var syncDescription: String {
+        switch syncState {
+        case "synced": return "手机已保存"
+        case "received": return "已接收"
+        case "failed": return "同步失败，可重试"
+        default: return "已保存在手表，等待手机确认"
+        }
     }
 
     /// 中鱼总数计算
     public var totalCatches: Int {
         events.filter { $0.eventType == .catchFish }.count
-    }
-
-    /// 咬口总数计算
-    public var totalBites: Int {
-        events.filter { $0.eventType == .bite }.count
     }
 
     /// 编码轨迹辅助

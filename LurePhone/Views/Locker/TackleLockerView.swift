@@ -43,7 +43,8 @@ public struct TackleLockerView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
             }
-            .navigationTitle("我的路亚装备库")
+            .background(PhoneLogStyle.background.ignoresSafeArea())
+            .navigationTitle("装备库")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
@@ -93,8 +94,8 @@ public struct TackleLockerView: View {
                                     .fontWeight(.bold)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 2)
-                                    .background(Color.green.opacity(0.2))
-                                    .foregroundColor(.green)
+                                    .background(PhoneLogStyle.accent.opacity(0.14))
+                                    .foregroundStyle(PhoneLogStyle.accent)
                                     .clipShape(Capsule())
                             }
                             Spacer()
